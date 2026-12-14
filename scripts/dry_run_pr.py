@@ -24,7 +24,7 @@ from fpm.domain import window_for
 from fpm.governance.diff import manifest_diff
 from fpm.governance.fields import bucket_for
 from fpm.manifest import Manifest
-from fpm.provision import EgressError, MissingSecretError, dataset_name
+from fpm.provision import EgressError, dataset_name
 
 _TAG = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
@@ -85,10 +85,6 @@ def _one(
         reading = adapter.fetch(fn, team, window)
     except EgressError as exc:
         return False, f"{fn.function_id}: egress not allowed ({exc})"
-    except MissingSecretError as exc:
-        # The runner holds no credential for this source, so the gate cannot prove it either
-        # way. Say so rather than reporting a pass it did not earn.
-        return False, f"{fn.function_id}: cannot be proven here ({exc})"
     except Exception as exc:  # noqa: BLE001 — one function must not abort the whole gate
         return False, f"{fn.function_id}: {type(exc).__name__}: {exc}"
     finally:

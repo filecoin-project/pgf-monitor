@@ -196,10 +196,11 @@ def run_observe_cli(
     if deadline_minutes is not None:
         paths = order_by_cost(paths)
     if reprovision and oso_client is not None:
-        # Rotating a credential does NOT change the config shape: `config_shape_fingerprint`
-        # strips secret values, and OSO's stored config holds only a marker, so there is nothing
-        # to compare. Without this, `_ensure_dataset` keeps the dataset carrying the OLD token and
-        # every authenticated metric 401s. This is the rotation escape hatch.
+        # A dataset attached before 2026-12 holds its token as a lifted VALUE, not a reference to
+        # OSO's environment, so updating the environment secret does not reach it -- and the
+        # config shape looks the same either way (`config_shape_fingerprint` strips secrets), so
+        # `_ensure_dataset` would keep it. Rebuilding moves it onto the reference. A dataset
+        # already on the reference never needs this: rotate with `updateSecretValue` alone.
         from fpm.manifest import load_manifest
         from fpm.provision import dataset_name
 
@@ -439,8 +440,8 @@ def main(argv: list[str] | None = None) -> int:
     obs.add_argument(
         "--reprovision",
         action="store_true",
-        help="drop and rebuild every OSO dataset first — required after rotating a source "
-        "credential, since a new secret does not change the config shape",
+        help="drop and rebuild the named teams' OSO datasets first — moves a dataset still "
+        "holding an inline token (attached before 2026-12) onto OSO's environment secret",
     )
     obs.add_argument(
         "--deadline-minutes",

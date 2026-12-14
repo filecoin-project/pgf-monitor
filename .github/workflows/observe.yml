@@ -73,17 +73,12 @@ jobs:
         env:
           OSO_API_KEY: ${{ secrets.OSO_API_KEY }}
           OSO_ORG_ID: ${{ vars.OSO_ORG_ID }}
-          GH_API_TOKEN: ${{ secrets.GH_API_TOKEN }}
         run: |
           set -euo pipefail
           # Fail loudly rather than silently recording a night of indeterminate readings.
           [ -n "$OSO_API_KEY" ] || { echo "::error::OSO_API_KEY secret is not set"; exit 1; }
-          # GH_API_TOKEN is OPTIONAL here, by design. OSO keeps a source credential once its
-          # dataset is provisioned, so triggering runs needs no token — only CREATING or
-          # re-attaching a dataset does, and that is done by a human from a host that holds it.
-          # If the secret is absent and a dataset needs (re)provisioning, the run fails loudly
-          # naming the metric, rather than quietly fetching anonymously.
-          [ -n "$GH_API_TOKEN" ] || echo "::notice::GH_API_TOKEN not set — fine for existing datasets; provisioning a NEW authenticated source will fail with a named error"
+          # No source credential is checked here: an auth.secret_ref names a secret in OSO's own
+          # environment (GH_API_TOKEN, BERYX_API_TOKEN), which OSO resolves at run time.
           # OSO_ORG_ID is a repository VARIABLE, not a secret — it is not sensitive, and reading
           # it from `secrets` silently yields an empty string.
           [ -n "$OSO_ORG_ID" ] || { echo "::error::OSO_ORG_ID variable is not set"; exit 1; }
@@ -91,8 +86,6 @@ jobs:
       - name: Observe every adopted metric
         env:
           OSO_API_KEY: ${{ secrets.OSO_API_KEY }}
-          GH_API_TOKEN: ${{ secrets.GH_API_TOKEN }}
-          BERYX_API_TOKEN: ${{ secrets.BERYX_API_TOKEN }}
         run: |
           set -euo pipefail
           # 50, under the job's own 70-minute cap. The cap is a SIGKILL and lands wherever it

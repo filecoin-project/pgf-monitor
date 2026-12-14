@@ -176,19 +176,25 @@ the community use): `query-gtm-pipeline` (sales pipeline: `gtm_pipeline_by_stage
   note, retried). Lags and ages are measured from that load time, not from when we read the rows,
   since a retry may load its first attempt's minutes-old package. To flush a dataset by hand,
   trigger runs until the raw table's load id is fresh.
-- `source.auth.secret_ref` names an ENV VAR, not an OSO secret: OSO wants the real VALUE in the
-  config, lifts it into its own store, and keeps a path-derived marker
-  (`{"name": "client.auth.token"}`). Passing a reference name makes it authenticate as that
-  literal string -> 401. So the provisioning host (laptop, nightly runner) must hold the
-  credential; the repo still holds only the name. Actions secret is `GH_API_TOKEN` because
-  Actions reserves the `GITHUB_` prefix.
-- Rotating a credential does NOT change the config shape (fingerprints strip secrets, and
-  OSO's stored config has no value to compare), so datasets keep the OLD token and 401
-  silently. After any rotation run `fpm observe --reprovision`.
-- A REST ingestion config CANNOT reference an OSO environment secret by name — tested and
-  rejected in all four syntaxes (`{$type:secret,name}`, `secretName`, `{{ secrets.X }}`,
-  `{$secret}`). Only a **Python UDM** can (`context.secret("NAME")` with
-  `secrets=[...] + environment_name=...`), verified live: core_limit 5000. That path is the
+- `source.auth.secret_ref` names a secret in the OSO org's **Default environment**, and the config
+  sends `{"$type": "secret", "env": NAME}` -- never the value. Since 2026-12 OSO REFUSES an inline
+  value on create ("Inline secret markers are not accepted when creating"); found 2026-12-14 when
+  rotating the Beryx token. OSO resolves the name at run time and refuses an attach whose name is
+  missing ("Secret not found: NAME"), so no host that provisions (laptop, nightly runner, PR
+  gate) needs the plaintext. The environment holds `GH_API_TOKEN` and `BERYX_API_TOKEN`; a new
+  `secret_ref` needs `addSecret` there first. The repo still holds only the name.
+- **Rotating a token = `updateSecretValue` on that environment secret. Nothing else.** The
+  exception is a dataset attached BEFORE 2026-12: it holds its token as a lifted value
+  (`{"name": "client.auth.token", "$type": "secret"}`), which the environment secret does not
+  reach, and its config shape looks identical, so it 401s silently. `fpm observe <team>
+  --reprovision` rebuilds it onto the reference. On 2026-12-14 the seven GitHub-authed datasets
+  outside zondax were still on the old marker. The Beryx token is a JWT that expires about every
+  two months (current one 2027-02-12).
+- A REST ingestion config could NOT reference an OSO environment secret until 2026-12 — tested
+  and rejected in four syntaxes (`{$type:secret,name}`, `secretName`, `{{ secrets.X }}`,
+  `{$secret}`); `{"$type":"secret","env":NAME}` is the one that now works (above). The **Python
+  UDM** route (`context.secret("NAME")` with
+  `secrets=[...] + environment_name=...`) also works, verified live: core_limit 5000. That path is the
   documented ESCAPE HATCH, deliberately not adopted — arbitrary Python discards the structural
   exfiltration guard (single SELECT, single scalar, one bound `raw` table) that makes accepting
   community-PR sources safe, and UDM code deploys over the API, outside CODEOWNERS and the
