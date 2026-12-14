@@ -85,8 +85,8 @@ functions:
   # PROBE 2026-10-13 20:46 UTC: 200, newest level>0 row at 6453931, 20:45:30Z (~50s behind head;
   #   83% of rows are level 1).
   # AUTH: the API returns 401 on every path without a token. BERYX_API_TOKEN is a free GitHub-login
-  #   token; it is a JWT that expires (first one 2026-12-12), and OSO keeps the token it was
-  #   provisioned with, so after each renewal run `fpm observe --reprovision`.
+  #   token; it is a JWT that expires (first 2026-12-12, current 2027-02-12). It lives in the OSO
+  #   org's Default environment under that name; after each renewal update that secret's value.
   # THRESHOLD: none. The signed s3 lists this metric as a requested addition with no bar.
   - function_id: beryx-traces-indexing-freshness
     kernel_id: chain-etl-indexing

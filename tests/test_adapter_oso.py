@@ -1,4 +1,3 @@
-import pytest
 
 from datetime import datetime, timezone
 
@@ -95,17 +94,19 @@ def test_fetch_no_retry_without_poll_sleep():
     assert reading.claim.value is None
 
 
-def test_provisioning_a_new_dataset_without_the_credential_is_refused(monkeypatch):
-    """OSO keeps the credential after attach, so runs against an EXISTING dataset need no token.
-    Creating one does — and attaching a value-less auth block would be accepted by OSO and then
-    fetched anonymously, turning a missing secret into a silently rate-limited metric."""
+def test_provisioning_an_authenticated_dataset_needs_no_local_credential(monkeypatch):
+    """The auth block names a secret in OSO's environment, so a host without the token (the
+    nightly runner, the PR gate) can create the dataset; OSO refuses the attach if the name is
+    missing from its environment."""
     from fpm.manifest import load_manifest
-    from fpm.provision import MissingSecretError
 
     monkeypatch.delenv("GH_API_TOKEN", raising=False)
     fn = load_manifest("tests/fixtures/chainsafe_oso.yaml").functions[0]
     fn.source.auth_secret_ref = "GH_API_TOKEN"
     client = FakeOsoClient()
     adapter = OsoAdapter(client, org_id="org", allowlist={"api.llama.fi"})
-    with pytest.raises(MissingSecretError, match="GH_API_TOKEN"):
-        adapter._ensure_dataset(fn, "chainsafe", window_for(fn.sla.cadence, AS_OF))
+    dataset_id = adapter._ensure_dataset(fn, "chainsafe", window_for(fn.sla.cadence, AS_OF))
+    assert client.get_config(dataset_id)["client"]["auth"]["token"] == {
+        "$type": "secret",
+        "env": "GH_API_TOKEN",
+    }
