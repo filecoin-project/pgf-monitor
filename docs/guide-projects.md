@@ -140,14 +140,15 @@ gh pr create
 ```
 
 What happens on the PR:
-1. **static-gate** (always, no secrets): schema, allowlist, config translation,
+1. **static-gate** (always, no secrets): schema, allowlist, model rendering,
    transform validation, kernel conformance, and a **goalpost report** — any loosening
    of an existing SLA (threshold, cadence, source swap) is classified and surfaced to
    reviewers. Changing goalposts isn't forbidden; doing it quietly is.
-2. **live-dry-run** (committee applies the `dry-run-ok` label): provisions your source
-   in OSO for real, fetches, and posts the observed value — proving the entry works
+2. **live-dry-run** (committee applies the `dry-run-ok` label): runs your metric's
+   generated model once against the real source and posts the observed value — proving the entry works
    before merge.
-3. **CODEOWNERS review** and merge. From then on you're on the public dashboard.
+3. **CODEOWNERS review** and merge. From then on it is polled hourly, and published daily on
+   the public dashboard.
 
 ## Changing your SLA later
 

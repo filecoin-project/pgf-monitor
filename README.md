@@ -35,8 +35,9 @@ have none yet, which just means "monitored, not scored"). The pipeline fetches e
 source, evaluates against the threshold as it stood that day, and publishes the result.
 Every value comes from the source, not from self-reporting.
 
-Two append-only tables carry the history: `data/observations.csv` records what was
-measured, `data/thresholds.csv` records what was promised on that same day. Neither
+Collection runs hourly on [Artio](https://www.artio.so), from models this repo generates and
+deploys; the repo itself only decides *what* is measured and *against which bar*. Two daily series
+carry the history: what was measured, and what was promised on that same day. Neither
 stores an outcome — the dashboard joins them at render time and derives
 pass/fail/unscored/indeterminate, so fixing a threshold fixes the judgment on every past
 reading instead of leaving it scored against a bar nobody agreed to.
@@ -97,8 +98,8 @@ is public and auditable. To add or change a metric:
 2. Validate it offline: `uv run python -m scripts.validate_pr registry/<team>.yaml`.
 3. Open a PR. CI runs the static gate; the committee can trigger a live dry-run before merge.
 
-New source hosts need a line in [`registry/_allowlist.txt`](registry/_allowlist.txt) in the
-same PR — approving the PR approves the egress.
+New source hosts need a line in [`registry/_allowlist.txt`](registry/_allowlist.txt), merged in an
+**earlier** PR than the metric that uses them — approving that PR approves the egress.
 
 ## Run it locally
 
@@ -127,10 +128,12 @@ registry/            the trust anchor (PR-governed, CI-gated)
   _schema.json         manifest schema      _allowlist.txt   approved source hosts
   <team>.yaml          adopted team manifests, running live
   drafts/<team>.yaml   staging for new proposals, created on demand
-src/fpm/             the pipeline: manifest → fetch → evaluate → recommend → adjudicate → land
-data/                observations.csv + thresholds.csv, the append-only time series
-                       (never hand-edited — written only through fpm.observations / fpm.thresholds)
-scripts/             validate_pr (the PR gate), validate_draft / promote_draft, offline demos
+src/fpm/             review: published reading → evaluate → recommend → adjudicate → land
+udms/                the models Artio runs, deployed from main by CI
+data/                kernel_*.csv, derived from registry/ and read by Artio;
+                       observations.csv + thresholds.csv, a frozen archive to 2026-12-15
+scripts/             validate_pr + dry_run_pr (the PR gates), generate_models / deploy_udms,
+                       corrections, validate_draft / promote_draft, offline demos
 dashboards/          propgf-kernel-public.py (marimo; uv sync --extra dashboards)
 docs/                guides (project · reviewer · governance · coverage · metric history)
 .github/workflows/   static gate on every PR + label-gated live dry-run + tests
@@ -142,7 +145,7 @@ docs/                guides (project · reviewer · governance · coverage · me
 the schema, kernel-taxonomy conformance, the source-host allowlist, and transform-SQL safety,
 and prints a **goalpost report** — a team can't quietly loosen an SLA, because every threshold
 change is classified and surfaced for review, including a threshold appearing or disappearing. The committee's `dry-run-ok` label triggers a
-**live dry-run** that provisions the source for real and posts the observed value before merge.
+**live dry-run** that runs the generated model once against the real source and posts the observed value before merge.
 CODEOWNERS keeps each team's file under its own maintainers, and the kernel taxonomy itself
 evolves by reviewed PR.
 
