@@ -93,8 +93,8 @@ functions:
 
   # From the team's own Karma application: Infra Services proposed "Calibnet miner power —
   # Filfox: miner t0181521 — on-chain QAP — target 250 TB QAP on-chain."
-  # Nested `miner` object flattens to miner__quality_adj_power; tokens/ownedMiners are
-  # nested arrays, hence data_selector "$" to pin the root object.
+  # Source: Filecoin.StateMinerPower on the Glif Calibration RPC (calibration.filfox.info
+  # returned HTTP 502 from 2026-12-21). result.MinerPower flattens to miner_power__*.
   # THRESHOLD: 250e12 — the team's own Karma target, not a placeholder.
   - function_id: calibnet-miner-power
     kernel_id: calibnet-miners
@@ -112,11 +112,13 @@ functions:
     source:
       adapter: oso
       kind: http-json
-      base_url: "https://calibration.filfox.info"
-      endpoint: "https://calibration.filfox.info/api/v1/address/t0181521"
-      query: "/api/v1/address/t0181521"
-      data_selector: "$"
-      extract: { column: miner__quality_adj_power, cast: float, reduce: single, derive: value, unit: bytes }
+      base_url: "https://api.calibration.node.glif.io"
+      endpoint: "https://api.calibration.node.glif.io/rpc/v1"
+      query: "/rpc/v1"
+      method: POST
+      params: { jsonrpc: "2.0", method: "Filecoin.StateMinerPower", params: ["t0181521", null], id: 1 }
+      data_selector: result
+      extract: { column: miner_power__quality_adj_power, cast: float, reduce: single, derive: value, unit: bytes }
 
   # Forest's own release cadence (active-maintenance signal for the node client).
   - function_id: forest-release-cadence

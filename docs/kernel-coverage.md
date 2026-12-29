@@ -228,8 +228,8 @@ _No monitoring entry yet._
 
 | team | metric | source | state |
 |---|---|---|---|
-| chainsafe | `calibnet_miner_qap_bytes` (calibnet-miner-power) | calibration.filfox.info | adopted |
-| plumbline | `calibnet_miner_qap_share` (calibnet-sp-power-share) | calibration.filfox.info | adopted |
+| chainsafe | `calibnet_miner_qap_bytes` (calibnet-miner-power) | api.calibration.node.glif.io | adopted |
+| plumbline | `calibnet_miner_qap_share` (calibnet-sp-power-share) | api.calibration.node.glif.io | adopted |
 | chainsafe | `faucet_days_since_last_message` (calibnet-faucet-wallet-activity) | calibration.filfox.info | draft |
 
 ### 🟢 Explorer for Calibration testnet
