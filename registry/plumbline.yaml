@@ -5,7 +5,9 @@ team: plumbline
 maintainers: ["@TODO-github-handle"]   # team fills in
 functions:
   # Plumbline's own commitment: SP test-target availability + decentralization — on-chain
-  # power on calibration.filfox.info — t0143103 online & steady, held < 1/3 of calibration QAP.
+  # power — t0143103 online & steady, held < 1/3 of calibration QAP. Read with
+  # Filecoin.StateMinerPower on the Glif Calibration RPC (calibration.filfox.info returned
+  # HTTP 502 from 2026-12-21).
   # Both numerator and denominator ride the same response, so the ratio is a single-table
   # transform.
   # THRESHOLD: 0.3334 — the team's own committed target, not a placeholder.
@@ -25,10 +27,12 @@ functions:
     source:
       adapter: oso
       kind: http-json
-      base_url: "https://calibration.filfox.info"
-      endpoint: "https://calibration.filfox.info/api/v1/address/t0143103"
-      query: "/api/v1/address/t0143103"
-      data_selector: "$"
+      base_url: "https://api.calibration.node.glif.io"
+      endpoint: "https://api.calibration.node.glif.io/rpc/v1"
+      query: "/rpc/v1"
+      method: POST
+      params: { jsonrpc: "2.0", method: "Filecoin.StateMinerPower", params: ["t0143103", null], id: 1 }
+      data_selector: result
     transform:
       # miner and network QAP arrive as string-encoded big ints on the same row
-      sql: "SELECT MAX(CAST(miner__quality_adj_power AS DOUBLE) / CAST(miner__network_quality_adj_power AS DOUBLE)) FROM raw"
+      sql: "SELECT MAX(CAST(miner_power__quality_adj_power AS DOUBLE) / CAST(total_power__quality_adj_power AS DOUBLE)) FROM raw"
